@@ -1,0 +1,54 @@
+name: KOSPI daily update
+
+on:
+  schedule:
+    - cron: "50 7 * * 1-5"   # 평일 16:50 KST (07:50 UTC), 장 마감 후
+  workflow_dispatch:          # Actions 탭의 Run workflow 버튼으로 수동 실행
+
+permissions:
+  contents: write             # 갱신된 data/, docs/를 저장소에 커밋하기 위해 필요
+
+concurrency:
+  group: kospi-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install
+        run: pip install -q pandas numpy gspread finance-datareader yfinance
+
+      - name: Update data (online fetch + recompute)
+        env:
+          BACKEND: files
+          DATA_DIR: data
+          # (선택) 아래 두 Secret을 등록하면 Google 스프레드시트에도 같은 결과를 복사
+          SHEET_ID: ${{ secrets.SHEET_ID }}
+          GCP_SA_JSON: ${{ secrets.GCP_SA_JSON }}
+        run: python kospi_regime.py
+
+      - name: Build web page data
+        env:
+          DATA_DIR: data
+          SITE_DIR: docs
+        run: python build_site.py
+
+      - name: Commit and push
+        run: |
+          git config user.name "kospi-bot"
+          git config user.email "kospi-bot@users.noreply.github.com"
+          git add data/ohlc.csv data/log.csv docs/data.json
+          if git diff --cached --quiet; then
+            echo "변경 없음"
+          else
+            git commit -m "data: $(date -u +'%Y-%m-%d') KOSPI update"
+            git push
+          fi
