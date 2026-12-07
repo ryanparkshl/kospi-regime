@@ -1,0 +1,4 @@
+__pycache__/
+data/indicators.csv
+data/strategy.csv
+data/summary.csv
