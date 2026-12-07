@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KOSPI 4분면 궤적</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: control-room readout — clinical, terse, numbers first
+   IDEA: a regime radar; KOSPI's path drawn across four market weather zones
+   PICTURE: the large quadrant plane with the weekly trajectory, newest leg in alarm red
+   COLOUR and TYPE: steel panel, black ink, white, alarm red; Inter Tight + Noto Sans KR
+   LAYOUT: dominant quadrant at ~60%, thin z-score strips and readouts stacked beside it */
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#ffffff,#1f2327);--ink:light-dark(#0b0c0d,#eef1f3);--sub:light-dark(#555c63,#9aa3ab);--grid:light-dark(#e3e7ea,#2c3237);--axis:light-dark(#9aa3ab,#5a636b);--red:#e8251a;--old:light-dark(#c3c9ce,#3d454c);--new:light-dark(#1d2226,#d7dde2);
+--q1:light-dark(#eef4fb,#1b2530);--q2:light-dark(#fbf3ea,#2a2219);--q3:light-dark(#fbeceb,#2e1b1a);--q4:light-dark(#f1f2f3,#22262a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,14px);max-width:1320px;margin:0 auto}
+h1{font:600 clamp(26px,3.6vw,42px)/1.08 "Inter Tight","Noto Sans KR",sans-serif;margin:0 0 10px;text-wrap:balance;letter-spacing:-.01em}
+.lede{color:var(--sub);max-width:70ch;margin:0 0 18px}
+.kpis{display:flex;flex-wrap:wrap;gap:8px 28px;margin:0 0 18px}
+.kpi b{display:block;font:600 24px/1.1 "Inter Tight",sans-serif;white-space:nowrap}.kpi span{font-size:13px;color:var(--sub)}
+.kpi .alarm{color:var(--red)}
+.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:12px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border-radius:6px;padding:14px 16px}
+.card h2{font:600 15px/1.3 "Inter Tight","Noto Sans KR",sans-serif;margin:0 0 4px}.card p.n{font-size:13px;color:var(--sub);margin:0 0 8px}
+.fig{position:relative}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#quad{aspect-ratio:1/1;max-height:76vh;width:100%}
+.strip{height:150px}
+.ctrl{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.ctrl button{font:500 14px "Noto Sans KR",sans-serif;min-height:40px;padding:0 12px;border-radius:4px;border:1px solid var(--axis);background:transparent;color:var(--ink);cursor:pointer}
+.ctrl button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.ctrl button:focus-visible,input:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.slide{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--sub);margin:4px 0 0}
+.slide input{flex:1;accent-color:var(--red);height:32px}.slide output{white-space:nowrap;color:var(--ink);font-variant-numeric:tabular-nums}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--panel);font-size:13px;line-height:1.45;padding:8px 10px;border-radius:4px;white-space:nowrap;display:none;z-index:3}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 6px;border-bottom:1px solid var(--grid);text-align:right;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}th{font-weight:500;color:var(--sub);font-size:13px}
+.method{font-size:14px;color:var(--sub)}.method li{margin:2px 0}
+svg text{fill:var(--sub);font:12px "Noto Sans KR",sans-serif}svg .ql{font:600 13px "Noto Sans KR",sans-serif;fill:var(--ink);opacity:.75}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<style>
+.grp{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px}.grp>span{font-size:13px;color:var(--sub);width:4.2em;flex:none}
+.grp .ctrl{margin:0}
+tr.on td{font-weight:700}tr.on td:first-child{box-shadow:inset 3px 0 0 var(--red);padding-left:9px}
+.qtag{white-space:nowrap}
+</style>
+<div class="band">
+<h1 id="title">KOSPI 국면: 장기는 하락·고변동, 단기는 상승 전환</h1>
+<p class="lede" id="lede">데이터를 불러오는 중입니다.</p>
+<div class="kpis" id="kpis"></div>
+<div class="grid">
+ <div class="card" id="quad-card">
+  <h2>추세 × 변동성 4분면 궤적</h2>
+  <p class="n" id="pvdesc"></p>
+  <div class="grp"><span>관점</span><div class="ctrl" id="pvs" role="group" aria-label="관점"></div></div>
+  <div class="grp"><span>표시 기간</span><div class="ctrl" id="presets" role="group" aria-label="표시 기간"></div></div>
+  <div class="fig" id="quad"><svg id="qs"></svg><div class="tip" id="tip"></div></div>
+  <p class="n" id="qnote" style="margin:8px 0 0"></p>
+  <div class="slide"><label for="end">끝 시점</label><input type="range" id="end" min="0" step="1"><output id="endv"></output></div>
+ </div>
+ <div style="display:grid;gap:12px;align-content:start">
+  <div class="card" id="cmp-card"><h2>관점별 현재 위치</h2><p class="n" id="cmpn"></p>
+   <table class="stack"><thead><tr><th>관점</th><th>지표</th><th>추세 z</th><th>변동성 z</th><th>국면</th></tr></thead><tbody id="cmp"></tbody></table></div>
+  <div class="card" id="trend-card"><h2 id="sth">추세 z</h2><p class="n">0보다 크면 상승 추세, 작으면 하락 추세입니다.</p><div class="fig strip" id="st"><svg></svg></div></div>
+  <div class="card" id="vol-card"><h2 id="svh">변동성 z</h2><p class="n">0보다 크면 고변동, 작으면 저변동입니다.</p><div class="fig strip" id="sv"><svg></svg></div></div>
+  <div class="card" id="stats-card"><h2 id="stath">국면별 비중과 이후 수익률</h2><p class="n" id="statn"></p>
+   <table class="stack"><thead><tr><th>국면</th><th>비중</th><th>평균</th><th>중앙값</th><th>상승확률</th></tr></thead><tbody id="tb"></tbody></table></div>
+ </div>
+</div>
+<div class="card method" style="margin-top:12px" id="method"><h2 style="color:var(--ink)">계산 방법</h2><ul>
+<li id="srcinfo">원자료: KOSPI 일별 시가·고가·저가·종가</li>
+<li><b>관점</b>은 축이 무엇을 재는지 정합니다. <b>표시 기간</b>은 그 축 위에서 어느 구간의 궤적을 보여줄지만 고릅니다. 둘은 서로 독립적이라 "단기 관점으로 최근 1년"처럼 조합해서 볼 수 있습니다.</li>
+<li>관점별 설정 (추세 지표 / 변동성 지표 / 표준화 기준 / 평활 / 이후 수익률 기간):<br>단기: 20일 이격도 / ATR5 / 직전 1년(250거래일) / 3일 EMA / 5거래일<br>중기: 60일 이격도 / ATR10 / 직전 2년(500거래일) / 5일 EMA / 20거래일<br>장기: 200일 이격도 / ATR14 / 직전 3년(756거래일) / 10일 EMA / 63거래일</li>
+<li>ATR: True Range를 Wilder 방식(α=1/N)으로 평활했습니다. 지수 수준 차이를 없애려고 종가로 나눈 ATR%를 쓰고, 로그를 취한 뒤 표준화했습니다.</li>
+<li>추세: 종가 ÷ N일 이동평균 − 1</li>
+<li>표준화: 각 시점 직전 구간의 평균과 표준편차로 z-score를 구했습니다. 해당 시점까지의 데이터만 쓰므로 미래 정보가 섞이지 않습니다. 표준화 기준을 화면에 보이는 구간으로 잡지 않은 이유는 두 가지입니다. 5일처럼 짧은 구간은 표본이 너무 적고, 궤적이 늘 원점 주변으로 모여 국면의 의미가 사라집니다.</li>
+<li>표시 기간이 3개월 이하이면 일별 값을, 1년 이상이면 매주 마지막 거래일 값을 잇습니다. 3개월 이하 구간에서는 움직임이 보이도록 축 범위를 자동으로 확대합니다.</li>
+<li>국면별 통계는 일별 기준이며, 과거 수익률이 미래를 보장하지 않습니다.</li></ul></div>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const f1=v=>v.toLocaleString('ko-KR',{maximumFractionDigits:1,minimumFractionDigits:1});
+const f2=v=>(v>0?'+':'')+v.toFixed(2);
+const fc=v=>v.toLocaleString('ko-KR',{maximumFractionDigits:2,minimumFractionDigits:2});
+const fp=v=>(v>0?'+':'')+v.toFixed(2)+'%';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const qn=p=>p.x>=0?(p.y<0?'상승·저변동':'상승·고변동'):(p.y>=0?'하락·고변동':'하락·저변동');
+const toR=a=>a.map(r=>({d:r[0],c:r[1],a:r[2],g:r[3],x:r[4],y:r[5]}));
+const P=[['최근 5일','d',5],['최근 20일','d',20],['최근 1개월','dm',1],['최근 3개월','dm',3],['최근 1년','w',52],['최근 3년','w',156],['올해','r','2026-01-01','2026-12-31'],['2020 코로나','r','2019-10-01','2020-12-31'],['2008 금융위기','r','2007-06-01','2009-06-30'],['1997–98 외환위기','r','1997-01-01','1999-06-30'],['전체','r','1988-01-01','2099-12-31']];
+let D,V=[],pv=2,R,Dy,S,daily=false,lo=0,hi=0,win=1,sel=4,hov=-1,QX=null;
+const qs=$('qs'),qbox=$('quad'),tip=$('tip'),endI=$('end'),endV=$('endv'),pb=$('presets'),pvb=$('pvs');
+const ymd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const fmt=t=>`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
+const ind=v=>`${v.ma}일 이격도 × ATR${v.atr}`;
+const idx=d=>{let i=R.findIndex(r=>r.d>=d);return i<0?R.length-1:i};
+function header(){
+ const L=V[2],Sh=V[0],l=L.Dd.at(-1),s=Sh.Dd.at(-1),v=V[pv],c=v.Dd.at(-1),pr=v.Dd.at(-6);
+ $('title').textContent=`KOSPI 국면: 장기는 ${qn(l)}, 단기는 ${qn(s)}`;
+ $('lede').textContent=`${c.d} 종가 ${fc(c.c)}로, ${D.meta.peak[0]} 고점 ${fc(D.meta.peak[1])}보다 ${f1(-D.meta.dd)}% 낮습니다. 지금 보고 있는 ${v.label} 관점(${ind(v)})에서는 추세 z ${f2(c.x)}, 변동성 z ${f2(c.y)}로 ${qn(c)} 칸에 있습니다. 5거래일 전(${pr.d})에는 추세 ${f2(pr.x)}, 변동성 ${f2(pr.y)}로 ${qn(pr)} 칸이었습니다.`;
+ const K=[[`현재 국면 (${v.label})`,qn(c),1],['종가',fc(c.c)],[`ATR${v.atr}%`,f1(c.a)+'%'],[`${v.ma}일 이격도`,f1(c.g)+'%'],['추세 z',f2(c.x)],['변동성 z',f2(c.y)]];
+ if(D.meta.weight!=null)K.push(['규칙 보유 비중',(D.meta.weight*100).toFixed(1)+'%']);
+ $('kpis').innerHTML=K.map(k=>`<div class="kpi"><b class="${k[2]?'alarm':''}">${esc(k[1])}</b><span>${esc(k[0])}</span></div>`).join('');
+ $('cmpn').textContent=`${c.d} 기준. 같은 날이라도 관점에 따라 국면이 다릅니다.`;
+ $('cmp').innerHTML=V.map((x,i)=>{const p=x.Dd.at(-1);return `<tr class="${i===pv?'on':''}"><td>${esc(x.label)}</td><td>${esc(ind(x))}</td><td>${f2(p.x)}</td><td>${f2(p.y)}</td><td class="qtag">${esc(qn(p))}</td></tr>`}).join('');
+ $('pvdesc').textContent=`${v.label} 관점: 가로축은 추세(${v.ma}일 이격도), 세로축은 변동성(ATR${v.atr} ÷ 종가)입니다. 둘 다 직전 ${v.wl} 기준 z-score이며 ${v.ema}일 EMA로 평활했습니다.`;
+ $('sth').textContent=`추세 z (${v.ma}일 이격도)`;$('svh').textContent=`변동성 z (ATR${v.atr}%)`;
+ $('stath').textContent=`${v.label} 관점: 국면별 비중과 이후 ${v.fwd}거래일 수익률`;
+ $('statn').textContent=`${v.first.slice(0,7)} ~ 2026-12 일별 ${v.days.toLocaleString('ko-KR')}일 기준. 해당 날짜 종가에서 ${v.fwd}거래일 뒤 종가까지의 수익률입니다. 굵게 표시된 행이 현재 국면입니다.`;
+ $('tb').innerHTML=v.stats.map(r=>`<tr class="${r[0]===qn(c)?'on':''}"><td>${esc(r[0])}</td><td>${f1(r[2])}%</td><td>${fp(r[3])}</td><td>${fp(r[4])}</td><td>${f1(r[5])}%</td></tr>`).join('');
+ for(const b of pvb.children)b.setAttribute('aria-pressed',+b.dataset.i===pv);
+}
+function setP(i){sel=i;const p=P[i];daily=p[1]==='d'||p[1]==='dm';S=daily?Dy:R;const n=S.length;hi=n-1;
+ if(p[1]==='d'||p[1]==='w'){lo=Math.max(0,hi-p[2]+1)}
+ else if(p[1]==='dm'){const t=ymd(S[hi].d);t.setMonth(t.getMonth()-p[2]);const s=fmt(t);lo=S.findIndex(r=>r.d>s);if(lo<0)lo=0}
+ else{lo=idx(p[2]);hi=p[3]>=S[n-1].d?n-1:Math.max(lo,idx(p[3])-1)}
+ win=hi-lo+1;endI.max=n-1;endI.min=Math.min(win-1,n-1);endI.value=hi;
+ for(const b of pb.children)b.setAttribute('aria-pressed',+b.dataset.i===i);hov=-1;draw()}
+function setPV(i){pv=i;R=V[i].W;Dy=V[i].Dd;header();setP(sel)}
+function tipHtml(p){const v=V[pv];return `<b>${esc(p.d)}</b> · ${esc(qn(p))}<br>종가 ${esc(fc(p.c))}<br>ATR${v.atr}% ${esc(f1(p.a))}% · ${v.ma}일 이격도 ${esc(f1(p.g))}%<br>추세 z ${esc(f2(p.x))} · 변동성 z ${esc(f2(p.y))}`}
+function nice(span){const r=span/6,e=10**Math.floor(Math.log10(r)),m=r/e;return (m<1.5?1:m<3?2:m<7?5:10)*e}
+function domain(pts){
+ if(!daily){let M=3;for(const p of pts)M=Math.max(M,Math.abs(p.x)*1.08,Math.abs(p.y)*1.08);M=Math.ceil(M);return[-M,M,-M,M,false]}
+ let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;for(const p of pts){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)}
+ const cx=(x0+x1)/2,cy=(y0+y1)/2,h=Math.max(x1-x0,y1-y0,0.4)*0.65;return[cx-h,cx+h,cy-h,cy+h,true]}
+function drawQuad(){
+ const W=qbox.clientWidth,H=qbox.clientHeight,m={l:40,r:12,t:12,b:30};if(!W||!H)return;
+ const pts=S.slice(lo,hi+1),n=pts.length,[a0,a1,b0,b1,zoom]=domain(pts);
+ const sx=v=>m.l+(v-a0)/(a1-a0)*(W-m.l-m.r),sy=v=>m.t+(b1-v)/(b1-b0)*(H-m.t-m.b);QX={sx,sy,pts};
+ const L=sx(a0),Rr=sx(a1),T=sy(b1),B=sy(b0),cl=(v,p,q)=>Math.max(p,Math.min(q,v)),x0=cl(sx(0),L,Rr),y0=cl(sy(0),T,B);let s='';
+ s+=`<rect x="${x0}" y="${y0}" width="${Rr-x0}" height="${B-y0}" fill="var(--q1)"/><rect x="${x0}" y="${T}" width="${Rr-x0}" height="${y0-T}" fill="var(--q2)"/><rect x="${L}" y="${T}" width="${x0-L}" height="${y0-T}" fill="var(--q3)"/><rect x="${L}" y="${y0}" width="${x0-L}" height="${B-y0}" fill="var(--q4)"/>`;
+ const st_=zoom?nice(a1-a0):((a1-a0)>12?2:1),dec=st_<0.1?2:st_<1?1:0,small=W<520;let k=0;
+ for(let v=Math.ceil(a0/st_)*st_;v<=a1+1e-9;v+=st_,k++){if(Math.abs(v)<1e-9&&!zoom)continue;s+=`<line x1="${sx(v)}" x2="${sx(v)}" y1="${T}" y2="${B}" stroke="var(--grid)"/>`;if(!small||k%2===0)s+=`<text x="${sx(v)}" y="${B+16}" text-anchor="middle">${v.toFixed(dec)}</text>`}
+ k=0;for(let v=Math.ceil(b0/st_)*st_;v<=b1+1e-9;v+=st_,k++){if(Math.abs(v)<1e-9&&!zoom)continue;s+=`<line x1="${L}" x2="${Rr}" y1="${sy(v)}" y2="${sy(v)}" stroke="var(--grid)"/>`;if(!small||k%2===0)s+=`<text x="${L-6}" y="${sy(v)+4}" text-anchor="end">${v.toFixed(dec)}</text>`}
+ if(a0<0&&a1>0)s+=`<line x1="${x0}" x2="${x0}" y1="${T}" y2="${B}" stroke="var(--axis)"/>`;
+ if(b0<0&&b1>0)s+=`<line x1="${L}" x2="${Rr}" y1="${y0}" y2="${y0}" stroke="var(--axis)"/>`;
+ const ql=(x,y,t,anc)=>`<text class="ql" x="${x}" y="${y}" text-anchor="${anc}">${t}</text>`;
+ if(a1>0&&b0<0)s+=ql(Rr-8,B-10,'상승·저변동','end');if(a1>0&&b1>0)s+=ql(Rr-8,T+18,'상승·고변동','end');if(a0<0&&b1>0)s+=ql(L+8,T+18,'하락·고변동','start');if(a0<0&&b0<0)s+=ql(L+8,B-10,'하락·저변동','start');
+ if(zoom)s+=`<text x="${Rr-8}" y="${B-(b0<0?28:10)}" text-anchor="end">확대 보기 · 축 범위 자동</text>`;
+ const red=daily?n:Math.max(0,n-13);
+ for(let i=1;i<n;i++){const t=i/(n-1),a=pts[i-1],b=pts[i],hot=!daily&&i>red;const c=hot?'var(--red)':'color-mix(in oklab,var(--new) '+Math.round(15+t*85)+'%,var(--old))';s+=`<line x1="${sx(a.x).toFixed(1)}" y1="${sy(a.y).toFixed(1)}" x2="${sx(b.x).toFixed(1)}" y2="${sy(b.y).toFixed(1)}" stroke="${c}" stroke-width="${hot?2.5:daily?2:1.6}" stroke-linecap="round"/>`}
+ if(daily&&n<=25)for(let i=0;i<n-1;i++){const p=pts[i];s+=`<circle cx="${sx(p.x)}" cy="${sy(p.y)}" r="3.5" fill="var(--panel)" stroke="color-mix(in oklab,var(--new) ${Math.round(15+i/(n-1)*85)}%,var(--old))" stroke-width="1.5"/>`;if(n<=6)s+=`<text x="${sx(p.x)+8}" y="${sy(p.y)+14}">${esc(p.d.slice(5))}</text>`}
+ const f=pts[0],e=pts[n-1];
+ if(n>6)s+=`<circle cx="${sx(f.x)}" cy="${sy(f.y)}" r="4" fill="var(--panel)" stroke="var(--sub)" stroke-width="2"/><text x="${sx(f.x)+8}" y="${sy(f.y)-8}">${esc(daily?f.d.slice(5):f.d.slice(0,7))}</text>`;
+ s+=`<circle cx="${sx(e.x)}" cy="${sy(e.y)}" r="6" fill="var(--red)" stroke="var(--panel)" stroke-width="2"/><text x="${sx(e.x)+(sx(e.x)>W-90?-10:10)}" y="${sy(e.y)+(sy(e.y)<T+40?18:-10)}" text-anchor="${sx(e.x)>W-90?'end':'start'}" style="fill:var(--ink);font-weight:700">${esc(e.d)}</text>`;
+ if(hov>=0){const p=S[hov];s+=`<circle cx="${sx(p.x)}" cy="${sy(p.y)}" r="7" fill="none" stroke="var(--ink)" stroke-width="2"/>`}
+ qs.innerHTML=s;
+ $('qnote').textContent=daily?`일별 궤적 ${n}거래일(${f.d} ~ ${e.d}). 옅은 점이 앞쪽 날짜이고 빨간 점이 마지막 날입니다.`:`주간 궤적 ${n}주(${f.d.slice(0,7)} ~ ${e.d.slice(0,7)}). 옅은 선이 과거, 진한 선이 최근이고 빨간 선은 최근 13주입니다.`;
+}
+function drawStrip(id,key){
+ const box=$(id),sv=box.querySelector('svg'),W=box.clientWidth,H=box.clientHeight,m={l:38,r:8,t:8,b:20};if(!W)return;
+ const pts=S.slice(lo,hi+1),n=pts.length;let s='',v0,v1;
+ if(daily){v0=Math.min(...pts.map(p=>p[key]));v1=Math.max(...pts.map(p=>p[key]));const c=(v0+v1)/2,h=Math.max(v1-v0,0.2)*0.6;v0=c-h;v1=c+h}else{let M=2;for(const p of pts)M=Math.max(M,Math.abs(p[key]));M=Math.ceil(M);v0=-M;v1=M}
+ const sx=i=>m.l+i/(Math.max(1,n-1))*(W-m.l-m.r),sy=v=>m.t+(v1-v)/(v1-v0)*(H-m.t-m.b);
+ const tk=daily?[v0,(v0+v1)/2,v1]:[v0,0,v1],dec=daily?2:0;
+ for(const v of tk)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${sy(v)}" y2="${sy(v)}" stroke="${!daily&&v===0?'var(--axis)':'var(--grid)'}"/><text x="${m.l-5}" y="${sy(v)+4}" text-anchor="end">${v.toFixed(dec)}</text>`;
+ if(daily&&v0<0&&v1>0)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${sy(0)}" y2="${sy(0)}" stroke="var(--axis)"/>`;
+ s+=`<path d="M${pts.map((p,i)=>sx(i).toFixed(1)+','+sy(p[key]).toFixed(1)).join('L')}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>`;
+ if(daily&&n<=25)for(let i=0;i<n;i++)s+=`<circle cx="${sx(i)}" cy="${sy(pts[i][key])}" r="2.5" fill="var(--ink)"/>`;
+ s+=`<text x="${m.l}" y="${H-4}">${esc(pts[0].d)}</text><text x="${W-m.r}" y="${H-4}" text-anchor="end">${esc(pts[n-1].d)}</text>`;
+ s+=`<circle cx="${sx(n-1)}" cy="${sy(pts[n-1][key])}" r="4" fill="var(--red)"/>`;
+ if(hov>=lo&&hov<=hi){const i=hov-lo;s+=`<line x1="${sx(i)}" x2="${sx(i)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--sub)" stroke-dasharray="3 3"/><circle cx="${sx(i)}" cy="${sy(pts[i][key])}" r="4" fill="var(--ink)"/>`}
+ sv.innerHTML=s;box._map=x=>lo+Math.max(0,Math.min(n-1,Math.round((x-m.l)/(W-m.l-m.r)*(n-1))));
+}
+function draw(){if(!S)return;endV.textContent=S[hi].d;drawQuad();drawStrip('st','x');drawStrip('sv','y')}
+function showTip(i,px,py){hov=i;draw();tip.innerHTML=tipHtml(S[i]);tip.style.display='block';const W=qbox.clientWidth,tw=tip.offsetWidth;tip.style.left=Math.min(Math.max(0,px+14),W-tw)+'px';tip.style.top=Math.max(0,py-tip.offsetHeight-12)+'px'}
+function hide(){hov=-1;tip.style.display='none';draw()}
+function init(data){
+ D=data;{const y=D.meta.last.slice(0,4);P[6]=[y+'년','r',y+'-01-01',y+'-12-31'];
+ $('srcinfo').textContent=`원자료: KOSPI 일별 시가·고가·저가·종가 (${D.meta.first} ~ ${D.meta.last}, ${D.meta.rows.toLocaleString('ko-KR')}거래일). 1988-05-13 ~ 2026-12-03은 처음 올린 CSV, 이후는 ${D.meta.sources}에서 매일 수집. 마지막 갱신 ${D.meta.updated} (KST).`;}V=D.pv.map(v=>Object.assign(v,{W:toR(v.weekly),Dd:toR(v.daily)}));
+ pvb.innerHTML=V.map((v,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===pv}">${esc(v.label)}</button>`).join('');
+ pb.innerHTML=P.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===sel}">${esc(p[0])}</button>`).join('');
+ pvb.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setPV(+b.dataset.i)});
+ pb.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setP(+b.dataset.i)});
+ endI.addEventListener('input',()=>{hi=+endI.value;lo=Math.max(0,hi-win+1);hov=-1;draw()});
+ qbox.addEventListener('pointermove',e=>{if(!QX)return;const r=qbox.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let b=-1,bd=24*24;QX.pts.forEach((p,i)=>{const d=(QX.sx(p.x)-x)**2+(QX.sy(p.y)-y)**2;if(d<bd){bd=d;b=i}});if(b<0){if(hov>=0)hide();return}const p=QX.pts[b];showTip(lo+b,QX.sx(p.x),QX.sy(p.y))});
+ qbox.addEventListener('pointerleave',hide);
+ for(const id of ['st','sv']){const box=$(id);box.addEventListener('pointermove',e=>{if(!box._map||!QX)return;const r=box.getBoundingClientRect(),i=box._map(e.clientX-r.left),p=S[i];showTip(i,QX.sx(p.x),QX.sy(p.y))});box.addEventListener('pointerleave',hide)}
+ const ro=new ResizeObserver(()=>draw());ro.observe(qbox);ro.observe($('st'));
+ setPV(pv);
+}
+fetch('data.json?v='+Date.now()).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(init).catch(e=>{$('lede').textContent='데이터 파일을 불러오지 못했습니다. 페이지를 새로고침해 주세요. ('+e.message+')'});
+}
+</script></body></html>
